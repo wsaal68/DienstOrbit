@@ -350,6 +350,39 @@
         color: #9a3412;
         border-color: #fed7aa;
       }
+      .hint-auto {
+        margin-bottom: 0.15rem;
+      }
+      .hint-auto .chip {
+        margin-left: 0;
+        margin-right: 0.35rem;
+      }
+      .hint-auto .hint-item + .hint-item {
+        margin-left: 0.6rem;
+      }
+      /* editierbare Notiz in der Spalte Bemerkungen */
+      .note-edit {
+        min-width: 8rem;
+        min-height: 1.4em;
+        padding: 1px 6px;
+        border: 1px dashed transparent;
+        border-radius: 4px;
+        outline: none;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .note-edit:empty::before {
+        content: attr(data-placeholder);
+        color: #9ca3af;
+      }
+      tr:hover .note-edit {
+        border-color: #d1d5db;
+      }
+      .note-edit:focus {
+        border-color: #3b82f6;
+        background: #fff;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+      }
 
       /* Toolbar + Sortierung + No-Results */
       .table-toolbar {
@@ -818,7 +851,7 @@
       </div>
 
       <footer>
-        © 2025 · Wolfgang Saal, Böllenborn · August 2025<br />
+        © 2025–2026 · Wolfgang Saal, Böllenborn · Dezember 2026<br />
         MIT-Lizenz. Download:
         <a
           href="https://github.com/wsaal68/dienstorbit"
@@ -1931,6 +1964,7 @@
         // Ergebnisse leeren & ausblenden
         const tbody = document.getElementById("tabelleBody");
         if (tbody) tbody.innerHTML = "";
+        Object.keys(noteStore).forEach((k) => delete noteStore[k]);
         document.getElementById("ergebnisTabelle")?.classList.add("hidden");
         document.getElementById("ergebnisTitel")?.classList.add("hidden");
         document.getElementById("ergebnisDivider")?.classList.add("hidden");
@@ -1980,7 +2014,24 @@
         const timeEnd =
           tr.dataset.timeEnd || tds[3]?.innerText.split(" - ")[1]?.trim() || "";
         const hint = tr.dataset.hint || "";
-        return { dateDisplay, weekday, dienstRaw, timeStart, timeEnd, hint };
+        const note = tr.dataset.note || "";
+        let hints = [];
+        try {
+          hints = JSON.parse(tr.dataset.hints || "[]");
+        } catch {}
+        // Spalte "Bemerkungen" im Export: automatischer Hinweis + eigene Notiz
+        const bemerkung = [hint, note].filter(Boolean).join(" · ");
+        return {
+          dateDisplay,
+          weekday,
+          dienstRaw,
+          timeStart,
+          timeEnd,
+          hint,
+          note,
+          hints,
+          bemerkung,
+        };
       }
       function displayTimeRange(s, e) {
         return s && e ? `${s} - ${e}` : "";
@@ -2045,7 +2096,7 @@
             r.weekday,
             r.dienstRaw,
             displayTimeRange(r.timeStart, r.timeEnd),
-            r.hint,
+            r.bemerkung,
           ];
           lines.push(csvLine(row, SEP));
         });
@@ -2069,19 +2120,24 @@
           .replace(/,/g, "\\,");
       }
       function foldICSLines(lines) {
+        // RFC 5545: max. 75 Oktette pro Zeile (UTF-8-Bytes, nicht Zeichen);
+        // Folgezeilen beginnen mit einem Leerzeichen (zählt mit)
+        const enc = new TextEncoder();
         const out = [];
         for (const line of lines) {
-          const max = 75;
-          if (line.length <= max) {
-            out.push(line);
-            continue;
+          let cur = "",
+            bytes = 0;
+          for (const ch of line) {
+            const b = enc.encode(ch).length;
+            if (bytes + b > 75) {
+              out.push(cur);
+              cur = " ";
+              bytes = 1;
+            }
+            cur += ch;
+            bytes += b;
           }
-          let i = 0;
-          while (i < line.length) {
-            const chunk = line.slice(i, i + max);
-            out.push((i === 0 ? "" : " ") + chunk);
-            i += max;
-          }
+          out.push(cur);
         }
         return out;
       }
@@ -2143,15 +2199,16 @@
             `DTEND;TZID=Europe/Berlin:${end}`,
           ];
 
+          const descParts = [];
           if (/^Entfällt:\s*/i.test(r.dienstRaw)) {
             ve.push("STATUS:CANCELLED");
-            if (r.hint)
-              ve.push(
-                `DESCRIPTION:${icsEscape("Termin fällt aus wegen: " + r.hint)}`
-              );
+            if (r.hint) descParts.push("Termin fällt aus wegen: " + r.hint);
           } else if (r.hint) {
-            ve.push(`DESCRIPTION:${icsEscape("Hinweis: " + r.hint)}`);
+            descParts.push("Hinweis: " + r.hint);
           }
+          if (r.note) descParts.push("Notiz: " + r.note);
+          if (descParts.length)
+            ve.push(`DESCRIPTION:${icsEscape(descParts.join("\n"))}`);
           ve.push("END:VEVENT");
           cal.push(...foldICSLines(ve));
         });
@@ -2178,14 +2235,19 @@
         const head = getCleanHeaderTexts(table);
 
         // Daten (ohne HTML) aus den data-* Werten aufbauen
+        // Segmente der Bemerkungen (Chips + Text) pro Zeile für das PDF
+        const bemSegs = [];
         const body = [...rows].map((tr) => {
           const r = readRowExportValues(tr);
+          const segs = r.hints.map((h) => ({ chip: h.type, text: h.text }));
+          if (r.note) segs.push({ chip: "", text: r.note });
+          bemSegs.push(segs);
           return [
             r.dateDisplay,
             r.weekday,
             r.dienstRaw,
             displayTimeRange(r.timeStart, r.timeEnd),
-            r.hint,
+            r.bemerkung,
           ];
         });
 
@@ -2264,13 +2326,64 @@
             lineHeight: 1.1,
             overflow: "ellipsize",
           };
+          const BEM_W = 190;
           const columnStyles = {
-            0: { cellWidth: 90 }, // Datum
-            1: { cellWidth: 70 }, // Tag
+            0: { cellWidth: 62 }, // Datum
+            1: { cellWidth: 62 }, // Tag
             2: { cellWidth: "auto", overflow: "linebreak" }, // Dienst (darf ggf. umbrechen)
-            3: { cellWidth: 78 }, // Uhrzeit
-            4: { cellWidth: 160, overflow: "ellipsize" }, // Hinweis (immer kürzen)
+            3: { cellWidth: 74 }, // Uhrzeit
+            4: { cellWidth: BEM_W, overflow: "linebreak" }, // Bemerkungen (Chips + Notiz, umbrechend)
           };
+
+          // Bemerkungen: Chips + Text selbst umbrechen und zeichnen
+          const BEM_PAD = 4;
+          const BEM_FS = 9;
+          const CHIP_FS = 7;
+          const CHIP_PADX = 3.5;
+          const CHIP_GAP = 3;
+          const WORD_GAP = 2.5;
+          const layoutBem = (segs) => {
+            const maxW = BEM_W - 2 * BEM_PAD;
+            const lines = [[]];
+            let x = 0;
+            const width = (txt, fs, bold) => {
+              doc.setFont("helvetica", bold ? "bold" : "normal");
+              doc.setFontSize(fs);
+              return doc.getTextWidth(txt);
+            };
+            const place = (tok, w) => {
+              if (x > 0 && x + w > maxW) {
+                lines.push([]);
+                x = 0;
+              }
+              lines[lines.length - 1].push({ ...tok, x, w });
+              x += w;
+            };
+            segs.forEach((seg, si) => {
+              if (si > 0) x += 6;
+              if (seg.chip) {
+                const w = width(seg.chip, CHIP_FS, false) + 2 * CHIP_PADX;
+                place({ chip: seg.chip }, w);
+                x += CHIP_GAP;
+              }
+              String(seg.text)
+                .split(/\s+/)
+                .filter(Boolean)
+                .forEach((word) => {
+                  // sehr lange Wörter hart kürzen, damit sie in die Zelle passen
+                  let wd = word;
+                  while (width(wd, BEM_FS, false) > maxW && wd.length > 1)
+                    wd = wd.slice(0, -1);
+                  const w = width(wd, BEM_FS, false);
+                  place({ text: wd }, w);
+                  x += WORD_GAP;
+                });
+            });
+            return lines;
+          };
+          const bemLayout = bemSegs.map((segs) =>
+            segs.length ? layoutBem(segs) : null
+          );
 
           // Header-Höhe (mit/ohne Logo)
           const imgEl = document.getElementById("brandLogo");
@@ -2300,16 +2413,50 @@
             didParseCell: (data) => {
               if (data.section === "body") {
                 const dienst = data.row.raw?.[2] || "";
-                const hint = data.row.raw?.[4] || "";
+                const hint = bemSegs[data.row.index]?.some((g) => g.chip);
                 if (hint) {
                   data.cell.styles.fillColor = [255, 247, 237];
                   data.cell.styles.textColor = [0, 0, 0];
+                }
+                // Bemerkungen: Platzhalter-Zeilen für die Höhe, gezeichnet wird später
+                if (data.column.index === 4) {
+                  const lay = bemLayout[data.row.index];
+                  if (lay) data.cell.text = lay.map(() => "");
                 }
                 if (/^Entfällt:\s*/i.test(dienst)) {
                   data.cell.styles.textColor = [220, 38, 38];
                   if (!hint) data.cell.styles.fillColor = [254, 242, 242];
                 }
               }
+            },
+            didDrawCell: (data) => {
+              if (data.section !== "body" || data.column.index !== 4) return;
+              const lay = bemLayout[data.row.index];
+              if (!lay) return;
+              const c = data.cell;
+              const lineH = BEM_FS * 1.15; // wie die Standard-Zeilenhöhe von AutoTable
+              lay.forEach((line, li) => {
+                const yTop = c.y + BEM_PAD + li * lineH;
+                const yBase = yTop + lineH * 0.72;
+                line.forEach((tok) => {
+                  const x = c.x + BEM_PAD + tok.x;
+                  if (tok.chip) {
+                    doc.setFillColor(255, 237, 213);
+                    doc.setDrawColor(253, 186, 116);
+                    doc.setLineWidth(0.4);
+                    doc.roundedRect(x, yTop + 1, tok.w, lineH - 2, 3, 3, "FD");
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(CHIP_FS);
+                    doc.setTextColor(154, 52, 18);
+                    doc.text(tok.chip, x + CHIP_PADX, yBase - 0.3);
+                  } else {
+                    doc.setFont("helvetica", "normal");
+                    doc.setFontSize(BEM_FS);
+                    doc.setTextColor(22, 22, 22);
+                    doc.text(tok.text, x, yBase);
+                  }
+                });
+              });
             },
           });
 
@@ -2402,7 +2549,7 @@
               yBase
             );
             doc.text(
-              "© 2025 DienstOrbit – Wolfgang Saal",
+              "© 2025–2026 DienstOrbit – Wolfgang Saal",
               pageWidth / 2,
               yBase,
               { align: "center" }
@@ -2468,7 +2615,7 @@
               r.weekday,
               r.dienstRaw,
               displayTimeRange(r.timeStart, r.timeEnd),
-              r.hint,
+              r.bemerkung,
             ];
           });
           const ws = XLSX.utils.aoa_to_sheet([header, ...data]);
@@ -2619,6 +2766,51 @@
           });
       });
 
+      /* === Eigene Notizen in der Spalte Bemerkungen === */
+      // nur für die laufende Sitzung; überlebt ein erneutes "Termine ermitteln"
+      const noteStore = {};
+      function escapeHtml(s) {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+      (() => {
+        const tb = document.getElementById("tabelleBody");
+        const clean = (t) => String(t).replace(/\s+/g, " ").trim();
+        tb.addEventListener("input", (e) => {
+          const el = e.target.closest?.(".note-edit");
+          const tr = el?.closest("tr");
+          if (!tr) return;
+          const val = clean(el.textContent);
+          tr.dataset.note = val;
+          if (val) noteStore[tr.dataset.noteKey] = val;
+          else delete noteStore[tr.dataset.noteKey];
+        });
+        tb.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && e.target.closest?.(".note-edit")) {
+            e.preventDefault();
+            e.target.blur();
+          }
+        });
+        tb.addEventListener("paste", (e) => {
+          if (!e.target.closest?.(".note-edit")) return;
+          e.preventDefault();
+          const t = (e.clipboardData?.getData("text/plain") || "").replace(
+            /\s+/g,
+            " "
+          );
+          document.execCommand("insertText", false, t);
+        });
+      })();
+
       /* === Termine ermitteln === */
       document
         .getElementById("btnBerechnen")
@@ -2653,10 +2845,19 @@
               });
             if (jahre.size === 0) jahre.add(new Date().getFullYear());
 
+            const apiErrors = [];
             const [feiertageMap, ferienMap] = await Promise.all([
-              fetchPublicHolidaysForYears([...jahre], subdivision),
-              fetchSchoolHolidaysForYears([...jahre], subdivision),
+              fetchPublicHolidaysForYears([...jahre], subdivision, apiErrors),
+              fetchSchoolHolidaysForYears([...jahre], subdivision, apiErrors),
             ]);
+            if (apiErrors.length) {
+              const ok = confirm(
+                "Feiertage/Ferien konnten nicht vollständig geladen werden (" +
+                  apiErrors.join(", ") +
+                  ").\n\nOhne diese Daten fehlen Hinweise und \"Entfällt\"-Markierungen.\n\nTrotzdem fortfahren?"
+              );
+              if (!ok) return;
+            }
 
             const tbody = $("#tabelleBody");
             tbody.innerHTML = "";
@@ -2682,8 +2883,14 @@
                 const mpos = reihe.querySelector(
                   ".dienst_monat_position"
                 )?.value;
-                const dS = new Date(reihe.querySelector(".dienst_start").value);
-                const dE = new Date(reihe.querySelector(".dienst_ende").value);
+                // lokale Tagesdaten (ohne UTC-Verschiebung), sonst fällt bei
+                // "monatlich" ein Termin am Starttag heraus
+                const dS = ymdToLocalDate(
+                  reihe.querySelector(".dienst_start").value
+                );
+                const dE = ymdToLocalDate(
+                  reihe.querySelector(".dienst_ende").value
+                );
                 const tS = reihe.querySelector(".dienst_startzeit").value;
                 const tE = reihe.querySelector(".dienst_endzeit").value;
 
@@ -2740,21 +2947,16 @@
                   )?.checked;
 
                   let bezeichnung = bezO;
-                  let hintType = "";
-                  let hintText = "";
-
-                  if (!reihenDienstInFerien && ferienname) {
+                  // Feiertag und Ferien können gemeinsam auftreten
+                  const hints = [];
+                  if (feiertag) hints.push({ type: "Feiertag", text: feiertag });
+                  if (!reihenDienstInFerien && ferienname)
+                    hints.push({ type: "Ferien", text: ferienname });
+                  if (
+                    (!reihenDienstInFerien && ferienname) ||
+                    (!reihenDienstAnFeiertagen && feiertag)
+                  )
                     bezeichnung = `Entfällt: ${bezO}`;
-                    hintType = "Ferien";
-                    hintText = ferienname;
-                  } else if (!reihenDienstAnFeiertagen && feiertag) {
-                    bezeichnung = `Entfällt: ${bezO}`;
-                    hintType = "Feiertag";
-                    hintText = feiertag;
-                  } else if (feiertag) {
-                    hintType = "Feiertag";
-                    hintText = feiertag;
-                  }
 
                   alleTermine.push({
                     datum: d,
@@ -2762,8 +2964,8 @@
                     bezeichnung,
                     zeitStart: tS,
                     zeitEnde: tE,
-                    hintType,
-                    hintText,
+                    bezO,
+                    hints,
                   });
                 }
               });
@@ -2777,11 +2979,15 @@
 
               tr.dataset.dateIso = x.iso;
               tr.dataset.dienstRaw = x.bezeichnung;
-              tr.dataset.hint = x.hintText || "";
+              tr.dataset.hint = x.hints.map((h) => h.text).join(" · ");
+              tr.dataset.hints = JSON.stringify(x.hints);
+              const noteKey = [x.iso, x.bezO, x.zeitStart, x.zeitEnde].join("|");
+              tr.dataset.noteKey = noteKey;
+              tr.dataset.note = noteStore[noteKey] || "";
               tr.dataset.timeStart = x.zeitStart || "";
               tr.dataset.timeEnd = x.zeitEnde || "";
 
-              if (x.hintText) tr.classList.add("feiertag-row");
+              if (x.hints.length) tr.classList.add("feiertag-row");
               const day = x.datum.getDay();
               if (day === 0 || day === 6) tr.classList.add("wknd");
 
@@ -2790,10 +2996,19 @@
                 ? x.bezeichnung.replace(/^Entfällt:\s*/i, "")
                 : x.bezeichnung;
               const dienstCell = isCancelled
-                ? `${dienstTitle} <span class="chip chip-cancel">Entfällt</span>`
-                : dienstTitle;
-              const hintCell = x.hintText
-                ? `<span class="chip chip-info">${x.hintType}</span> ${x.hintText}`
+                ? `${escapeHtml(
+                    dienstTitle
+                  )} <span class="chip chip-cancel">Entfällt</span>`
+                : escapeHtml(dienstTitle);
+              const hintCell = x.hints.length
+                ? `<div class="hint-auto">${x.hints
+                    .map(
+                      (h) =>
+                        `<span class="hint-item"><span class="chip chip-info">${escapeHtml(
+                          h.type
+                        )}</span>${escapeHtml(h.text)}</span>`
+                    )
+                    .join("")}</div>`
                 : "";
 
               tr.innerHTML = `
@@ -2820,7 +3035,12 @@
           x.zeitStart,
           x.zeitEnde
         )}</td>
-        <td class="border px-4 py-2">${hintCell}</td>`;
+        <td class="border px-4 py-2">${hintCell}<div class="note-edit" data-placeholder="Notiz …" spellcheck="false"></div></td>`;
+              const noteEl = tr.querySelector(".note-edit");
+              noteEl.textContent = tr.dataset.note;
+              noteEl.contentEditable = "plaintext-only";
+              if (noteEl.contentEditable !== "plaintext-only")
+                noteEl.contentEditable = "true";
               $("#tabelleBody").appendChild(tr);
             });
 
@@ -2894,7 +3114,7 @@
       }
 
       /* --- OpenHolidaysAPI: Feiertage --- */
-      async function fetchPublicHolidaysForYears(years, subdivision) {
+      async function fetchPublicHolidaysForYears(years, subdivision, errors = []) {
         const map = {};
         const base = "https://openholidaysapi.org/PublicHolidays";
         const qs = (y, useSubdivision = true) =>
@@ -2913,7 +3133,8 @@
               res = await fetch(qs(y, false), {
                 headers: { accept: "application/json" },
               });
-              data = res.ok ? await res.json() : [];
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              data = await res.json();
             }
             (data || []).forEach((item) => {
               const name = extractName(item) || item?.englishName || "";
@@ -2922,13 +3143,15 @@
               const end = item?.endDate || item?.validTo || item?.date || "";
               addRangeDatesToMap(map, start, end, name);
             });
-          } catch (e) {}
+          } catch (e) {
+            errors.push("Feiertage " + y);
+          }
         }
         return map;
       }
 
       /* --- OpenHolidaysAPI: Schulferien --- */
-      async function fetchSchoolHolidaysForYears(years, subdivision) {
+      async function fetchSchoolHolidaysForYears(years, subdivision, errors = []) {
         const map = {};
         if (!subdivision) return map;
         const base = "https://openholidaysapi.org/SchoolHolidays";
@@ -2942,7 +3165,7 @@
             const res = await fetch(qs(y), {
               headers: { accept: "application/json" },
             });
-            if (!res.ok) continue;
+            if (!res.ok) throw new Error("HTTP " + res.status);
             const data = await res.json();
             (data || []).forEach((item) => {
               const name = extractName(item) || item?.englishName || "Ferien";
@@ -2950,7 +3173,9 @@
               const end = item?.endDate || item?.validTo || start;
               addRangeDatesToMap(map, start, end, name);
             });
-          } catch (e) {}
+          } catch (e) {
+            errors.push("Ferien " + y);
+          }
         }
         return map;
       }
