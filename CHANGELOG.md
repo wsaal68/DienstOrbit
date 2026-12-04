@@ -2,6 +2,11 @@
 
 ## [Unveröffentlicht]
 
+## [1.1.1] – 2026-12-04
+
+### Geändert
+- PDF: engere Zeilen und kleinerer unterer Rand, ca. 3 Termine mehr pro Seite (37 → 40).
+
 ## [1.1.0] – 2026-12-03
 
 ### Neu

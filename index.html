@@ -2322,7 +2322,8 @@
             lineWidth: 0.4,
             textColor: [22, 22, 22],
             fontSize: 9,
-            cellPadding: 4,
+            // vertikal etwas enger, damit mehr Termine auf eine Seite passen
+            cellPadding: { top: 3.5, bottom: 3.5, left: 4, right: 4 },
             lineHeight: 1.1,
             overflow: "ellipsize",
           };
@@ -2402,7 +2403,7 @@
             head: [head],
             body,
             startY: startYTable,
-            margin: { left: 40, right: 40, top: startYTable, bottom: 58 },
+            margin: { left: 40, right: 40, top: startYTable, bottom: 52 },
             styles: bodyStyles,
             headStyles,
             columnStyles,
@@ -2436,7 +2437,7 @@
               const c = data.cell;
               const lineH = BEM_FS * 1.15; // wie die Standard-Zeilenhöhe von AutoTable
               lay.forEach((line, li) => {
-                const yTop = c.y + BEM_PAD + li * lineH;
+                const yTop = c.y + 3.5 + li * lineH;
                 const yBase = yTop + lineH * 0.72;
                 line.forEach((tok) => {
                   const x = c.x + BEM_PAD + tok.x;
