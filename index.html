@@ -334,6 +334,12 @@
       #ergebnisTabelle tbody tr.wknd-so:not(.feiertag-row) td:first-child {
         box-shadow: inset 4px 0 0 #7c3aed;
       }
+      /* Terminblock: Dienst + Uhrzeit indigo; Feiertag geht vor */
+      #ergebnisTabelle tbody tr.block-row:not(.feiertag-row) td:nth-child(3),
+      #ergebnisTabelle tbody tr.block-row:not(.feiertag-row) td:nth-child(4) {
+        background: #e0e7ff;
+        color: #3730a3;
+      }
       #ergebnisTabelle tbody tr.feiertag-row td:first-child {
         box-shadow: inset 4px 0 0 #f59e0b;
       }
@@ -361,6 +367,16 @@
         background: #fef2f2;
         color: #b91c1c;
         border-color: #fecaca;
+      }
+      .chip-block {
+        background: #e0e7ff;
+        color: #3730a3;
+        border-color: #a5b4fc;
+      }
+      .chip-overlap {
+        background: #fef9c3;
+        color: #854d0e;
+        border-color: #fde047;
       }
       .chip-info {
         background: #fff7ed;
@@ -617,23 +633,44 @@
           </label>
         </div>
 
-        <label class="block font-medium"
-          >Anzahl Terminreihen (max. 9):
-          <select
-            id="anzahl_reihen"
-            class="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1"
-          >
-            <option value="1" selected>1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-          </select>
-        </label>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="block font-medium"
+            >Anzahl Terminreihen (max. 9):
+            <select
+              id="anzahl_reihen"
+              class="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1"
+            >
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+              <option value="9">9</option>
+            </select>
+          </label>
+          <label class="block font-medium"
+            >Anzahl Terminblöcke (max. 5):
+            <select
+              id="anzahl_bloecke"
+              class="w-full border border-blue-200 rounded-lg px-3 py-2 mt-1"
+            >
+              <option value="0" selected>0 (keine)</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint-msg">
+          Ein Terminblock umfasst mehrere zusammenhängende Tage (z. B. eine
+          Übung von Freitag bis Sonntag). Jeder Tag erscheint als eigener
+          Termin.
+        </p>
 
         <p id="global_date_hint" class="hint-msg"></p>
         <!-- ferien_hint entfernt -->
@@ -641,6 +678,9 @@
 
       <!-- Terminreihen -->
       <div id="terminreihen-container" class="space-y-8 mt-4"></div>
+
+      <!-- Terminblöcke -->
+      <div id="terminbloecke-container" class="space-y-8 mt-4"></div>
 
       <div
         id="confirmRemoveModal"
@@ -1188,6 +1228,124 @@
     </div>
   </div>`;
       }
+      /* ========= Terminblöcke ========= */
+      function createTerminblock(index) {
+        const y = new Date().getFullYear();
+        const { minDateStr, maxDateStr } = getYearBounds();
+        return `
+  <div class="border p-4 rounded-xl bg-indigo-50 space-y-3 terminblock">
+    <h3 class="text-xl font-extrabold text-indigo-700 uppercase">Terminblock ${index}</h3>
+    <label class="block font-medium">Bezeichnung:
+      <input type="text" class="block_bezeichnung w-full border rounded px-3 py-2">
+      <span class="error-msg">Bitte eine Bezeichnung eingeben.</span>
+    </label>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <label class="block font-medium">Von (Datum):
+        <input type="date" class="block_start w-full border rounded px-3 py-2" value="${y}-01-01" min="${minDateStr}" max="${maxDateStr}">
+        <span class="error-msg">Bitte ein Startdatum wählen.</span>
+      </label>
+      <label class="block font-medium">Bis (Datum):
+        <input type="date" class="block_ende w-full border rounded px-3 py-2" value="${y}-01-01" min="${minDateStr}" max="${maxDateStr}">
+        <span class="error-msg">Bitte ein Enddatum wählen.</span>
+      </label>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <label class="block font-medium">Startzeit (je Tag):
+        <input type="time" class="block_startzeit w-full border rounded px-3 py-2" value="07:30">
+        <span class="error-msg">Bitte eine Startzeit angeben.</span>
+      </label>
+      <label class="block font-medium">Endzeit (je Tag):
+        <input type="time" class="block_endzeit w-full border rounded px-3 py-2" value="17:00">
+        <span class="error-msg">Bitte eine Endzeit angeben.</span>
+      </label>
+    </div>
+    <label class="inline-flex items-center">
+      <input type="checkbox" class="block_ganztags form-checkbox h-5 w-5 text-blue-600"/>
+      <span class="ml-2 text-sm text-gray-700">Ganztägig (ohne Uhrzeit)</span>
+    </label>
+    <div class="flex gap-6 items-center mt-2">
+      <label class="inline-flex items-center">
+        <input type="checkbox" class="block_feiertag_check form-checkbox h-5 w-5 text-blue-600" checked/>
+        <span class="ml-2 text-sm text-gray-700">Dienst an Feiertagen</span>
+      </label>
+      <label class="inline-flex items-center">
+        <input type="checkbox" class="block_ferien_check form-checkbox h-5 w-5 text-blue-600" checked/>
+        <span class="ml-2 text-sm text-gray-700">Dienst in Ferien</span>
+      </label>
+    </div>
+  </div>`;
+      }
+      function updateTerminbloecke() {
+        const container = $("#terminbloecke-container");
+        if (!container) return;
+        const want = Math.min(
+          5,
+          Math.max(0, safeParseInt($("#anzahl_bloecke")?.value, 0))
+        );
+        let have = container.querySelectorAll(".terminblock").length;
+        // vorhandene Blöcke bleiben unverändert; nur hinten ergänzen/entfernen
+        while (have > want) {
+          container.lastElementChild?.remove();
+          have--;
+        }
+        while (have < want) {
+          container.insertAdjacentHTML("beforeend", createTerminblock(++have));
+        }
+      }
+      function validateTerminblock(block) {
+        let valid = true;
+        const q = (s) => block.querySelector(s);
+        const bez = q(".block_bezeichnung"),
+          start = q(".block_start"),
+          ende = q(".block_ende"),
+          st = q(".block_startzeit"),
+          en = q(".block_endzeit");
+        const { minYear, maxYear } = getYearBounds();
+        const allDay = !!q(".block_ganztags")?.checked;
+
+        if (!bez.value.trim()) {
+          setFieldError(bez, "Bitte eine Bezeichnung eingeben.");
+          valid = false;
+        } else clearFieldError(bez);
+
+        [
+          [start, "Bitte ein Startdatum wählen."],
+          [ende, "Bitte ein Enddatum wählen."],
+        ].forEach(([inp, msg]) => {
+          if (!inp.value) {
+            setFieldError(inp, msg);
+            valid = false;
+          } else {
+            const y = new Date(inp.value).getFullYear();
+            if (y < minYear || y > maxYear) {
+              setFieldError(inp, `Erlaubter Zeitraum: ${minYear}–${maxYear}.`);
+              valid = false;
+            } else clearFieldError(inp);
+          }
+        });
+        if (start.value && ende.value && start.value > ende.value) {
+          setFieldError(ende, "Enddatum liegt vor Startdatum.");
+          valid = false;
+        }
+
+        if (allDay) {
+          clearFieldError(st);
+          clearFieldError(en);
+          return valid;
+        }
+        if (!st.value) {
+          setFieldError(st, "Bitte eine Startzeit angeben.");
+          valid = false;
+        } else clearFieldError(st);
+        if (!en.value) {
+          setFieldError(en, "Bitte eine Endzeit angeben.");
+          valid = false;
+        } else if (st.value && st.value >= en.value) {
+          setFieldError(en, "Endzeit muss nach Startzeit liegen.");
+          valid = false;
+        } else clearFieldError(en);
+        return valid;
+      }
       function safeParseInt(v, def) {
         const n = parseInt(v, 10);
         return Number.isFinite(n) ? n : def;
@@ -1551,6 +1709,34 @@
           if (e.target.value) clearFieldError(e.target);
         });
 
+        $("#anzahl_bloecke").addEventListener("change", updateTerminbloecke);
+        $("#terminbloecke-container").addEventListener("change", (e) => {
+          if (!e.target.matches(".block_ganztags")) return;
+          const b = e.target.closest(".terminblock");
+          const st = b.querySelector(".block_startzeit"),
+            en = b.querySelector(".block_endzeit");
+          const on = e.target.checked;
+          st.disabled = en.disabled = on;
+          st.classList.toggle("opacity-50", on);
+          en.classList.toggle("opacity-50", on);
+          if (!on) {
+            if (!st.value) st.value = "07:30";
+            if (!en.value) en.value = "17:00";
+          }
+          validateTerminblock(b);
+        });
+        $("#terminbloecke-container").addEventListener("input", (e) => {
+          const b = e.target.closest(".terminblock");
+          if (!b) return;
+          // Ende nachziehen, solange es nicht vor dem Start liegt
+          if (e.target.matches(".block_start")) {
+            const ende = b.querySelector(".block_ende");
+            if (ende && (!ende.value || ende.value < e.target.value))
+              ende.value = e.target.value;
+          }
+          validateTerminblock(b);
+        });
+
         $("#anzahl_reihen").addEventListener("change", () => {
           updateTerminreihen();
           applyDateBounds();
@@ -1744,6 +1930,11 @@
           .querySelectorAll("#terminreihen-container > .terminreihe")
           .forEach((reihe) => {
             if (!validateTerminreihe(reihe)) valid = false;
+          });
+        document
+          .querySelectorAll("#terminbloecke-container > .terminblock")
+          .forEach((block) => {
+            if (!validateTerminblock(block)) valid = false;
           });
         return valid;
       }
@@ -2024,12 +2215,16 @@
         const weekday = tds[1]?.innerText.trim() || "";
         const dienstRaw =
           tr.dataset.dienstRaw || tds[2]?.innerText.trim() || "";
-        const timeStart =
-          tr.dataset.timeStart ||
-          tds[3]?.innerText.split(" - ")[0]?.trim() ||
-          "";
-        const timeEnd =
-          tr.dataset.timeEnd || tds[3]?.innerText.split(" - ")[1]?.trim() || "";
+        const allDay = tr.dataset.allDay === "1";
+        const block = tr.dataset.block || "";
+        const timeStart = allDay
+          ? ""
+          : tr.dataset.timeStart ||
+            tds[3]?.innerText.split(" - ")[0]?.trim() ||
+            "";
+        const timeEnd = allDay
+          ? ""
+          : tr.dataset.timeEnd || tds[3]?.innerText.split(" - ")[1]?.trim() || "";
         const hint = tr.dataset.hint || "";
         const note = tr.dataset.note || "";
         let hints = [];
@@ -2044,13 +2239,16 @@
           dienstRaw,
           timeStart,
           timeEnd,
+          allDay,
+          block,
           hint,
           note,
           hints,
           bemerkung,
         };
       }
-      function displayTimeRange(s, e) {
+      function displayTimeRange(s, e, allDay) {
+        if (allDay) return "ganztägig";
         return s && e ? `${s} - ${e}` : "";
       }
 
@@ -2112,7 +2310,7 @@
             r.dateDisplay,
             r.weekday,
             r.dienstRaw,
-            displayTimeRange(r.timeStart, r.timeEnd),
+            displayTimeRange(r.timeStart, r.timeEnd, r.allDay),
             r.bemerkung,
           ];
           lines.push(csvLine(row, SEP));
@@ -2194,12 +2392,19 @@
         rows.forEach((tr) => {
           const r = readRowExportValues(tr);
           const [tag, monat, jahr] = (r.dateDisplay || "").split(".");
-          if (!jahr || !r.timeStart || !r.timeEnd) return;
-          const start = `${jahr}${monat}${tag}T${r.timeStart.replace(
-            ":",
-            ""
-          )}00`;
-          const end = `${jahr}${monat}${tag}T${r.timeEnd.replace(":", "")}00`;
+          if (!jahr || (!r.allDay && (!r.timeStart || !r.timeEnd))) return;
+          let dtStartLine, dtEndLine;
+          if (r.allDay) {
+            // ganztägig: DATE-Werte, DTEND ist exklusiv (Folgetag)
+            const nd = new Date(Number(jahr), Number(monat) - 1, Number(tag) + 1);
+            dtStartLine = `DTSTART;VALUE=DATE:${jahr}${monat}${tag}`;
+            dtEndLine = `DTEND;VALUE=DATE:${ymd(nd).replace(/-/g, "")}`;
+          } else {
+            const start = `${jahr}${monat}${tag}T${r.timeStart.replace(":", "")}00`;
+            const end = `${jahr}${monat}${tag}T${r.timeEnd.replace(":", "")}00`;
+            dtStartLine = `DTSTART;TZID=Europe/Berlin:${start}`;
+            dtEndLine = `DTEND;TZID=Europe/Berlin:${end}`;
+          }
           const uid = `${jahr}${monat}${tag}-${Math.random()
             .toString(36)
             .slice(2)}@dienstorbit`;
@@ -2212,8 +2417,8 @@
             `DTSTAMP:${dtstamp}`,
             `SUMMARY:${icsEscape(r.dienstRaw)}`,
             `LOCATION:${icsEscape(ovName)}`,
-            `DTSTART;TZID=Europe/Berlin:${start}`,
-            `DTEND;TZID=Europe/Berlin:${end}`,
+            dtStartLine,
+            dtEndLine,
           ];
 
           const descParts = [];
@@ -2262,11 +2467,12 @@
           return [
             r.dateDisplay,
             r.weekday,
-            r.dienstRaw,
-            displayTimeRange(r.timeStart, r.timeEnd),
+            r.block ? `${r.dienstRaw} (Block ${r.block})` : r.dienstRaw,
+            displayTimeRange(r.timeStart, r.timeEnd, r.allDay),
             r.bemerkung,
           ];
         });
+        const blockRow = [...rows].map((tr) => !!tr.dataset.block);
 
         // jsPDF + AutoTable laden (falls noch nicht vorhanden)
         function loadJsPDF() {
@@ -2436,7 +2642,9 @@
             didParseCell: (data) => {
               if (data.section === "body") {
                 const dienst = data.row.raw?.[2] || "";
-                const hint = bemSegs[data.row.index]?.some((g) => g.chip);
+                const hint = bemSegs[data.row.index]?.some(
+                  (g) => g.chip && g.chip !== "Überschneidung"
+                );
                 if (hint) {
                   data.cell.styles.fillColor = [255, 247, 237];
                   data.cell.styles.textColor = [0, 0, 0];
@@ -2449,6 +2657,16 @@
                 if (/^Entfällt:\s*/i.test(dienst)) {
                   data.cell.styles.textColor = [220, 38, 38];
                   if (!hint) data.cell.styles.fillColor = [254, 242, 242];
+                }
+                // Terminblock: Dienst + Uhrzeit indigo (Feiertag/Entfällt gehen vor)
+                if (
+                  blockRow[data.row.index] &&
+                  (data.column.index === 2 || data.column.index === 3) &&
+                  !hint &&
+                  !/^Entfällt:\s*/i.test(dienst)
+                ) {
+                  data.cell.styles.fillColor = [224, 231, 255];
+                  data.cell.styles.textColor = [55, 48, 163];
                 }
                 // Wochenende: Datum + Tag farblich absetzen (Sa blau, So violett)
                 // (Feiertag/Ferien-Hinweis und „Entfällt“ haben Vorrang)
@@ -2466,7 +2684,9 @@
             didDrawCell: (data) => {
               // Farbiger Balken links der Zeile bei Samstag/Sonntag
               if (data.section === "body" && data.column.index === 0) {
-                const hintRow = bemSegs[data.row.index]?.some((g) => g.chip);
+                const hintRow = bemSegs[data.row.index]?.some(
+                  (g) => g.chip && g.chip !== "Überschneidung"
+                );
                 const cancelled = /^Entfällt:\s*/i.test(data.row.raw?.[2] || "");
                 const we = hintRow || cancelled
                   ? null
@@ -2660,7 +2880,7 @@
               r.dateDisplay,
               r.weekday,
               r.dienstRaw,
-              displayTimeRange(r.timeStart, r.timeEnd),
+              displayTimeRange(r.timeStart, r.timeEnd, r.allDay),
               r.bemerkung,
             ];
           });
@@ -2889,6 +3109,16 @@
                   if (y2 >= minYear && y2 <= maxYear) jahre.add(y2);
                 }
               });
+            document
+              .querySelectorAll("#terminbloecke-container > .terminblock")
+              .forEach((b) => {
+                [".block_start", ".block_ende"].forEach((sel) => {
+                  const v = b.querySelector(sel)?.value;
+                  if (!v) return;
+                  const y = new Date(v).getFullYear();
+                  if (y >= minYear && y <= maxYear) jahre.add(y);
+                });
+              });
             if (jahre.size === 0) jahre.add(new Date().getFullYear());
 
             const apiErrors = [];
@@ -2919,6 +3149,31 @@
               Samstag: 6,
             };
             const alleTermine = [];
+            const addTermin = (d, bezO, tS, tE, anFeiertagen, inFerien, block) => {
+              const iso = ymd(d);
+              const ferienname = ferienMap[iso] || "";
+              const feiertag = feiertageMap[iso] || "";
+
+              let bezeichnung = bezO;
+              // Feiertag und Ferien können gemeinsam auftreten
+              const hints = [];
+              if (feiertag) hints.push({ type: "Feiertag", text: feiertag });
+              if (!inFerien && ferienname)
+                hints.push({ type: "Ferien", text: ferienname });
+              if ((!inFerien && ferienname) || (!anFeiertagen && feiertag))
+                bezeichnung = `Entfällt: ${bezO}`;
+
+              alleTermine.push({
+                datum: d,
+                iso,
+                bezeichnung,
+                zeitStart: tS,
+                zeitEnde: tE,
+                bezO,
+                hints,
+                block: block || null,
+              });
+            };
 
             document
               .querySelectorAll("#terminreihen-container > .terminreihe")
@@ -2979,45 +3234,81 @@
                   }
                 }
 
-                for (const d of termine) {
-                  const iso = ymd(d);
-                  const ferienname = ferienMap[iso] || "";
-                  const feiertag = feiertageMap[iso] || "";
-
-                  // maßgebliche Schalter: nur reihenbezogen
-                  const reihenDienstAnFeiertagen = !!reihe.querySelector(
-                    ".reihe_feiertag_check"
-                  )?.checked;
-                  const reihenDienstInFerien = !!reihe.querySelector(
-                    ".reihe_ferien_check"
-                  )?.checked;
-
-                  let bezeichnung = bezO;
-                  // Feiertag und Ferien können gemeinsam auftreten
-                  const hints = [];
-                  if (feiertag) hints.push({ type: "Feiertag", text: feiertag });
-                  if (!reihenDienstInFerien && ferienname)
-                    hints.push({ type: "Ferien", text: ferienname });
-                  if (
-                    (!reihenDienstInFerien && ferienname) ||
-                    (!reihenDienstAnFeiertagen && feiertag)
-                  )
-                    bezeichnung = `Entfällt: ${bezO}`;
-
-                  alleTermine.push({
-                    datum: d,
-                    iso,
-                    bezeichnung,
-                    zeitStart: tS,
-                    zeitEnde: tE,
+                // maßgebliche Schalter: nur reihenbezogen
+                const reihenDienstAnFeiertagen = !!reihe.querySelector(
+                  ".reihe_feiertag_check"
+                )?.checked;
+                const reihenDienstInFerien = !!reihe.querySelector(
+                  ".reihe_ferien_check"
+                )?.checked;
+                for (const d of termine)
+                  addTermin(
+                    d,
                     bezO,
-                    hints,
-                  });
-                }
+                    tS,
+                    tE,
+                    reihenDienstAnFeiertagen,
+                    reihenDienstInFerien
+                  );
+              });
+
+            // Terminblöcke: jeder Tag von–bis wird ein eigener Termin
+            document
+              .querySelectorAll("#terminbloecke-container > .terminblock")
+              .forEach((b) => {
+                const q = (s) => b.querySelector(s);
+                const dS = ymdToLocalDate(q(".block_start").value);
+                const dE = ymdToLocalDate(q(".block_ende").value);
+                if (isNaN(dS) || isNaN(dE)) return;
+                const allDay = !!q(".block_ganztags")?.checked;
+                const total =
+                  Math.round((dE - dS) / 86400000 + 0.01) + 1; // Tage (DST-sicher)
+                let pos = 0;
+                for (
+                  let d = new Date(dS);
+                  d <= dE;
+                  d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
+                )
+                  addTermin(
+                    new Date(d),
+                    q(".block_bezeichnung").value,
+                    allDay ? "" : q(".block_startzeit").value,
+                    allDay ? "" : q(".block_endzeit").value,
+                    !!q(".block_feiertag_check")?.checked,
+                    !!q(".block_ferien_check")?.checked,
+                    { pos: ++pos, total, allDay }
+                  );
               });
 
             // Sortieren (Datum)
-            alleTermine.sort((a, b) => a.datum - b.datum);
+            // am selben Tag: ganztägige Blöcke zuerst, dann nach Startzeit
+            alleTermine.sort(
+              (a, b) =>
+                a.datum - b.datum ||
+                (b.block?.allDay ? 1 : 0) - (a.block?.allDay ? 1 : 0) ||
+                String(a.zeitStart || "").localeCompare(String(b.zeitStart || ""))
+            );
+
+            // Überschneidungen am selben Tag kennzeichnen (nicht bei „Entfällt“)
+            const overlaps = (a, b) => {
+              if (a.block?.allDay || b.block?.allDay) return true;
+              if (!a.zeitStart || !a.zeitEnde || !b.zeitStart || !b.zeitEnde)
+                return false;
+              return a.zeitStart < b.zeitEnde && b.zeitStart < a.zeitEnde;
+            };
+            const aktiv = (t) => !/^Entfällt:\s*/i.test(t.bezeichnung);
+            alleTermine.forEach((a, i) => {
+              if (!aktiv(a)) return;
+              alleTermine.forEach((b, j) => {
+                if (i === j || a.iso !== b.iso || !aktiv(b)) return;
+                if (overlaps(a, b))
+                  a.hints.push({
+                    type: "Überschneidung",
+                    text: `mit ${b.bezO}`,
+                    overlap: true,
+                  });
+              });
+            });
 
             // Rendern
             alleTermine.forEach((x) => {
@@ -3032,8 +3323,14 @@
               tr.dataset.note = noteStore[noteKey] || "";
               tr.dataset.timeStart = x.zeitStart || "";
               tr.dataset.timeEnd = x.zeitEnde || "";
+              if (x.block) {
+                tr.dataset.block = `${x.block.pos}/${x.block.total}`;
+                if (x.block.allDay) tr.dataset.allDay = "1";
+                tr.classList.add("block-row");
+              }
 
-              if (x.hints.length) tr.classList.add("feiertag-row");
+              if (x.hints.some((h) => !h.overlap))
+                tr.classList.add("feiertag-row");
               const day = x.datum.getDay();
               if (day === 0 || day === 6) tr.classList.add("wknd");
               if (day === 6) tr.classList.add("wknd-sa");
@@ -3043,16 +3340,22 @@
               const dienstTitle = isCancelled
                 ? x.bezeichnung.replace(/^Entfällt:\s*/i, "")
                 : x.bezeichnung;
-              const dienstCell = isCancelled
-                ? `${escapeHtml(
-                    dienstTitle
-                  )} <span class="chip chip-cancel">Entfällt</span>`
-                : escapeHtml(dienstTitle);
+              const blockChip = x.block
+                ? ` <span class="chip chip-block">Block ${x.block.pos}/${x.block.total}</span>`
+                : "";
+              const dienstCell =
+                (isCancelled
+                  ? `${escapeHtml(
+                      dienstTitle
+                    )} <span class="chip chip-cancel">Entfällt</span>`
+                  : escapeHtml(dienstTitle)) + blockChip;
               const hintCell = x.hints.length
                 ? `<div class="hint-auto">${x.hints
                     .map(
                       (h) =>
-                        `<span class="hint-item"><span class="chip chip-info">${escapeHtml(
+                        `<span class="hint-item"><span class="chip ${
+                          h.overlap ? "chip-overlap" : "chip-info"
+                        }">${escapeHtml(
                           h.type
                         )}</span>${escapeHtml(h.text)}</span>`
                     )
@@ -3081,7 +3384,8 @@
         <td class="border px-4 py-2">${dienstCell}</td>
         <td class="border px-4 py-2">${displayTimeRange(
           x.zeitStart,
-          x.zeitEnde
+          x.zeitEnde,
+          !!(x.block && x.block.allDay)
         )}</td>
         <td class="border px-4 py-2">${hintCell}<div class="note-edit" data-placeholder="Notiz …" spellcheck="false"></div></td>`;
               const noteEl = tr.querySelector(".note-edit");

@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+- Terminblöcke: bis zu 5 zusammenhängende Zeiträume (z. B. „Übung“ vom 20.08. bis 22.08.2027) mit Bezeichnung, Von/Bis, Uhrzeit je Tag sowie Feiertags-/Ferien-Regel. Jeder Tag erscheint als eigener Termin in Tabelle und allen Exporten. Blocktermine sind in Tabelle und PDF farblich (indigo) und mit „Block 1/3“ gekennzeichnet; optional „Ganztägig“ ohne Uhrzeit (ICS als ganztägiger Termin). Überschneiden sich zwei Termine am selben Tag, erhalten beide den Hinweis „Überschneidung mit …“; ganztägige Blöcke stehen am Tag zuerst.
+
 ### Geändert
 - PDF und Ergebnistabelle: Samstag (blau) und Sonntag (violett) sind in den Spalten Datum/Tag farbig hinterlegt und mit einem Balken am Zeilenanfang markiert; Montag bis Freitag bleiben neutral. Bei Feiertag/Ferien hat deren Färbung Vorrang.
 
