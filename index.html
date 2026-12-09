@@ -317,6 +317,23 @@
       #ergebnisTabelle tbody tr.wknd td:first-child {
         box-shadow: inset 4px 0 0 #e5e7eb;
       }
+      /* Wochenende: Datum + Tag farbig (Sa blau, So violett); Feiertag geht vor */
+      #ergebnisTabelle tbody tr.wknd-sa:not(.feiertag-row) td:nth-child(-n + 2) {
+        background: #dbeafe;
+        color: #1e40af;
+        font-weight: 600;
+      }
+      #ergebnisTabelle tbody tr.wknd-sa:not(.feiertag-row) td:first-child {
+        box-shadow: inset 4px 0 0 #3b82f6;
+      }
+      #ergebnisTabelle tbody tr.wknd-so:not(.feiertag-row) td:nth-child(-n + 2) {
+        background: #ede9fe;
+        color: #5b21b6;
+        font-weight: 600;
+      }
+      #ergebnisTabelle tbody tr.wknd-so:not(.feiertag-row) td:first-child {
+        box-shadow: inset 4px 0 0 #7c3aed;
+      }
       #ergebnisTabelle tbody tr.feiertag-row td:first-child {
         box-shadow: inset 4px 0 0 #f59e0b;
       }
@@ -2327,6 +2344,11 @@
             lineHeight: 1.1,
             overflow: "ellipsize",
           };
+          // Wochenende farblich unterscheiden (Samstag blau, Sonntag violett)
+          const WEEKEND_STYLE = {
+            Samstag: { fill: [219, 234, 254], text: [30, 64, 175], bar: [59, 130, 246] },
+            Sonntag: { fill: [237, 233, 254], text: [91, 33, 182], bar: [124, 58, 237] },
+          };
           const BEM_W = 190;
           const columnStyles = {
             0: { cellWidth: 62 }, // Datum
@@ -2428,9 +2450,32 @@
                   data.cell.styles.textColor = [220, 38, 38];
                   if (!hint) data.cell.styles.fillColor = [254, 242, 242];
                 }
+                // Wochenende: Datum + Tag farblich absetzen (Sa blau, So violett)
+                // (Feiertag/Ferien-Hinweis und „Entfällt“ haben Vorrang)
+                if (data.column.index <= 1 && !hint && !/^Entfällt:\s*/i.test(dienst)) {
+                  const wd = String(data.row.raw?.[1] || "");
+                  const we = WEEKEND_STYLE[wd];
+                  if (we) {
+                    data.cell.styles.fillColor = we.fill;
+                    data.cell.styles.textColor = we.text;
+                    data.cell.styles.fontStyle = "bold";
+                  }
+                }
               }
             },
             didDrawCell: (data) => {
+              // Farbiger Balken links der Zeile bei Samstag/Sonntag
+              if (data.section === "body" && data.column.index === 0) {
+                const hintRow = bemSegs[data.row.index]?.some((g) => g.chip);
+                const cancelled = /^Entfällt:\s*/i.test(data.row.raw?.[2] || "");
+                const we = hintRow || cancelled
+                  ? null
+                  : WEEKEND_STYLE[String(data.row.raw?.[1] || "")];
+                if (we) {
+                  doc.setFillColor(...we.bar);
+                  doc.rect(data.cell.x, data.cell.y, 3, data.cell.height, "F");
+                }
+              }
               if (data.section !== "body" || data.column.index !== 4) return;
               const lay = bemLayout[data.row.index];
               if (!lay) return;
@@ -2991,6 +3036,8 @@
               if (x.hints.length) tr.classList.add("feiertag-row");
               const day = x.datum.getDay();
               if (day === 0 || day === 6) tr.classList.add("wknd");
+              if (day === 6) tr.classList.add("wknd-sa");
+              if (day === 0) tr.classList.add("wknd-so");
 
               const isCancelled = /^Entfällt:\s*/i.test(x.bezeichnung);
               const dienstTitle = isCancelled

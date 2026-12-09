@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Geändert
+- PDF und Ergebnistabelle: Samstag (blau) und Sonntag (violett) sind in den Spalten Datum/Tag farbig hinterlegt und mit einem Balken am Zeilenanfang markiert; Montag bis Freitag bleiben neutral. Bei Feiertag/Ferien hat deren Färbung Vorrang.
+
 ## [1.1.1] – 2026-12-04
 
 ### Geändert
