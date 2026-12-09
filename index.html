@@ -2461,13 +2461,17 @@
         const bemSegs = [];
         const body = [...rows].map((tr) => {
           const r = readRowExportValues(tr);
-          const segs = r.hints.map((h) => ({ chip: h.type, text: h.text }));
+          const segs = r.hints.map((h) => ({
+            chip: h.type,
+            text: h.text,
+            stack: !!h.overlap, // Text unter dem Chip
+          }));
           if (r.note) segs.push({ chip: "", text: r.note });
           bemSegs.push(segs);
           return [
             r.dateDisplay,
             r.weekday,
-            r.block ? `${r.dienstRaw} (Block ${r.block})` : r.dienstRaw,
+            r.block ? `${r.dienstRaw} (${r.block})` : r.dienstRaw,
             displayTimeRange(r.timeStart, r.timeEnd, r.allDay),
             r.bemerkung,
           ];
@@ -2593,7 +2597,10 @@
               if (seg.chip) {
                 const w = width(seg.chip, CHIP_FS, false) + 2 * CHIP_PADX;
                 place({ chip: seg.chip }, w);
-                x += CHIP_GAP;
+                if (seg.stack) {
+                  lines.push([]);
+                  x = 0;
+                } else x += CHIP_GAP;
               }
               String(seg.text)
                 .split(/\s+/)
