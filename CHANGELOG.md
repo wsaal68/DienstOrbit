@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Wochenend-Färbung im THW-Design: Samstag helles THW-Blau, Sonntag THW-Blau mit gelbem Balken; Terminblöcke sind jetzt grau statt indigo (Tabelle und PDF).
+
+### Neu
+- „Daten sichern (JSON)“ und „Daten laden“: Alle Eingaben (Ortsverband, Bundesland, Terminreihen, Terminblöcke, Notizen) lassen sich als JSON-Datei speichern und später wieder einlesen. Nach dem Laden wird der Dienstplan mit „Termine ermitteln“ neu erstellt.
+
 ## [1.2.0] – 2026-12-09
 
 ### Neu
