@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+## [1.3.0] – 2026-12-16
+
 ### Geändert
 - Wochenend-Färbung im THW-Design: Samstag helles THW-Blau, Sonntag THW-Blau mit gelbem Balken; Terminblöcke sind jetzt grau statt indigo (Tabelle und PDF).
 
