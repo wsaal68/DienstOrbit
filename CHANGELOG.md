@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Eingabekarte der Terminblöcke ist grau statt indigo (passend zur Darstellung in Tabelle und PDF).
+
 ## [1.3.0] – 2026-12-16
 
 ### Geändert
