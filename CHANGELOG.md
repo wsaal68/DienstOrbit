@@ -13,6 +13,9 @@
 - PDF überarbeitet: neuer Kopf mit THW-blauem Balken und gelbem Akzent („Dienstplan 2027“, Ortsverband, Bundesland), Monatsüberschriften, Datum ohne Jahr, Legende mit Icons und Farben unter der Tabelle, Fußzeile mit Stand und Seitenzahl. Die Reihenfolge im PDF ist immer chronologisch, unabhängig von der Sortierung der Tabelle.
 - Berechnung als eigene Funktion ausgelagert; mehrjährige Reihen holen Feiertage/Ferien für alle betroffenen Jahre.
 
+### Behoben
+- Das Logo fehlte im PDF-Export, wenn die Datei per Doppelklick geöffnet wurde. Es ist jetzt in die Seite eingebettet (Anzeige und PDF); die separate Datei logo_dienstorbit.png wird nicht mehr benötigt.
+
 ### Neu
 - Einzeltermine: einzelne Tage ergänzen (Datum, Bezeichnung, Uhrzeit oder ganztägig, Feiertags-/Ferien-Regel); sie erscheinen in Tabelle und allen Exporten.
 - Zuordnung je Termin: „ohne“, „Dienst Technischer Zug“, „Zugtrupp“, „Bergung“, „Fachgruppe N“, „THW-Jugend“ oder „Grundausbildung“ (blaues Zahnrad mit „GA“). Das Icon steht in der Terminliste, in der Ergebnistabelle und im PDF (Spalte „Dienst“, in Schrifthöhe).

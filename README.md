@@ -19,7 +19,7 @@ DienstOrbit ist ein Dienstplan-Generator für THW-Ortsverbände und ähnliche Or
 
 ## Installation
 
-Download die index.html und logo_dienstorbit.png und im gleichen Verzeichnis ablegen.
+Die Datei index.html herunterladen und im Browser öffnen. Das Logo ist eingebettet; eine zusätzliche Bilddatei ist nicht nötig.
 
 ## Nutzung
 
