@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+## [1.4.0] – 2026-12-20
+
 ### Neu
 - Einzeltermine: einzelne Tage per „+ Einzeltermin hinzufügen“ ergänzen (bis zu 50, je mit Datum, Bezeichnung, Uhrzeit oder ganztägig sowie Feiertags-/Ferien-Regel). Sie erscheinen als eigene Termine in Tabelle und allen Exporten und werden mit „Daten sichern/laden“ gespeichert.
 
