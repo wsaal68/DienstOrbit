@@ -422,6 +422,13 @@
         font-weight: 600;
         color: var(--muted);
       }
+      input.input,
+      .select {
+        box-sizing: border-box;
+        height: 2.8rem;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
       .input,
       .select {
         width: 100%;
@@ -833,8 +840,9 @@
       }
       .toolbar .select {
         width: auto;
+        height: 2.3rem;
         min-height: 2.3rem;
-        padding: 0.35rem 0.6rem;
+        padding: 0 0.6rem;
       }
       .toolbar .count {
         color: var(--muted);
@@ -1205,7 +1213,7 @@
 
     <main>
       <div class="hero">
-        <h1>Dienstpläne im Orbit</h1>
+        <h1>Dienstplan erstellen</h1>
         <p>Termine erfassen, Feiertage &amp; Ferien automatisch berücksichtigen, sauber exportieren.</p>
       </div>
 
@@ -1607,7 +1615,9 @@
       }
 
       /* ========= Zustand ========= */
-      const state = { ov: "", bl: "", termine: [], notizen: {} };
+      const DEFAULT_OV = "OV THW Bad Bergzabern";
+      const DEFAULT_BL = "RP"; // Rheinland-Pfalz
+      const state = { ov: DEFAULT_OV, bl: DEFAULT_BL, termine: [], notizen: {} };
       const noteStore = state.notizen;
 
       function newItem(typ) {
@@ -1663,14 +1673,14 @@
         try {
           const d = JSON.parse(localStorage.getItem(LS_KEY) || "null");
           if (d && d.v === 2) {
-            state.ov = String(d.ov || "");
-            state.bl = String(d.bl || "");
+            state.ov = String(d.ov || DEFAULT_OV);
+            state.bl = String(d.bl || DEFAULT_BL);
             state.termine = Array.isArray(d.termine) ? d.termine : [];
             Object.assign(state.notizen, d.notizen || {});
             return;
           }
-          state.ov = localStorage.getItem("ov_name") || "";
-          state.bl = localStorage.getItem("bundesland") || "";
+          state.ov = localStorage.getItem("ov_name") || DEFAULT_OV;
+          state.bl = localStorage.getItem("bundesland") || DEFAULT_BL;
         } catch (_) {}
       }
 
