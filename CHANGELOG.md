@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+- PDF-Export öffnet eine Auswahl: Alle Termine (wie in „Meine Termine“) erscheinen mit Häkchen, nur die gewählten kommen ins PDF. Dort lässt sich auch einstellen, ob „Entfällt“-Termine ausgegeben werden.
+
 ## [2.0.0] – 2026-12-20
 
 ### Geändert
