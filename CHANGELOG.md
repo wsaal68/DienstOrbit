@@ -4,6 +4,7 @@
 
 ### Geändert
 - Die Terminauswahl vor dem Export gilt jetzt für alle Formate (PDF, Excel, Kalender, CSV). Der Schalter „Entfallene Termine“ bleibt nur beim PDF.
+- PDF-Fußzeile nennt wieder den Autor („© 2025–2026 DienstOrbit – Wolfgang Saal“).
 
 ## [2.1.0] – 2026-12-20
 
