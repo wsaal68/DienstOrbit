@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+- Einzeltermine: einzelne Tage per „+ Einzeltermin hinzufügen“ ergänzen (bis zu 50, je mit Datum, Bezeichnung, Uhrzeit oder ganztägig sowie Feiertags-/Ferien-Regel). Sie erscheinen als eigene Termine in Tabelle und allen Exporten und werden mit „Daten sichern/laden“ gespeichert.
+
 ### Geändert
 - Eingabekarte der Terminblöcke ist grau statt indigo (passend zur Darstellung in Tabelle und PDF).
 

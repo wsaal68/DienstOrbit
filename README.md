@@ -11,6 +11,7 @@ DienstOrbit ist ein Dienstplan-Generator für THW-Ortsverbände und ähnliche Or
 
 - **Daten sichern/laden:** Alle Eingaben (inkl. Terminreihen, Terminblöcke und Notizen) als JSON-Datei speichern und später wieder importieren.
 - **Terminblöcke:** Bis zu 5 mehrtägige Blöcke (Von/Bis, z. B. eine Übung über ein Wochenende); jeder Tag wird ein eigener Termin.
+- **Einzeltermine:** Beliebige einzelne Tage (bis zu 50) per Button hinzufügen, mit Uhrzeit oder ganztägig.
 - **Dienstreihen anlegen:** Bis zu 9 Terminreihen mit individuellen Einstellungen (Bezeichnung, Wochentag, Turnus inkl. Einzeltermin, Zeitraum, Uhrzeit).
 - **Feiertage & Ferien:** Automatische Ermittlung und Kennzeichnung von Terminen an Feiertagen und in Ferien (OpenHolidaysAPI).
 - **Export:** Ergebnisse können als CSV, PDF, ICS (Kalender) und Excel (.xlsx) heruntergeladen werden.
