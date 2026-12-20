@@ -2,6 +2,9 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+- Terminblöcke lassen sich einzeln über „Entfernen“ löschen (bisher nur der letzte über die Anzahl-Auswahl). Die übrigen Blöcke werden neu nummeriert.
+
 ## [1.4.0] – 2026-12-20
 
 ### Neu

@@ -1274,7 +1274,10 @@
         const { minDateStr, maxDateStr } = getYearBounds();
         return `
   <div class="border p-4 rounded-xl bg-gray-100 space-y-3 terminblock">
-    <h3 class="text-xl font-extrabold text-gray-700 uppercase">Terminblock ${index}</h3>
+    <div class="flex items-center justify-between gap-3">
+      <h3 class="block_titel text-xl font-extrabold text-gray-700 uppercase">Terminblock ${index}</h3>
+      <button type="button" class="block_remove text-sm text-red-600 hover:underline">Entfernen</button>
+    </div>
     <label class="block font-medium">Bezeichnung:
       <input type="text" class="block_bezeichnung w-full border rounded px-3 py-2">
       <span class="error-msg">Bitte eine Bezeichnung eingeben.</span>
@@ -1875,6 +1878,23 @@
         });
 
         $("#anzahl_bloecke").addEventListener("change", updateTerminbloecke);
+        $("#terminbloecke-container").addEventListener("click", (e) => {
+          if (!e.target.matches(".block_remove")) return;
+          const b = e.target.closest(".terminblock");
+          const name = b.querySelector(".block_bezeichnung").value.trim();
+          if (
+            !confirm(
+              `Terminblock${name ? ` „${name}“` : ""} wirklich entfernen?`
+            )
+          )
+            return;
+          b.remove();
+          const rest = [...$("#terminbloecke-container").querySelectorAll(".terminblock")];
+          rest.forEach((x, i) => {
+            x.querySelector(".block_titel").textContent = `Terminblock ${i + 1}`;
+          });
+          $("#anzahl_bloecke").value = String(rest.length);
+        });
         $("#terminbloecke-container").addEventListener("change", (e) => {
           if (!e.target.matches(".block_ganztags")) return;
           const b = e.target.closest(".terminblock");
