@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+## [2.2.1] – 2026-12-20
+
 ### Geändert
 - Seitentitel lautet „Dienstplan erstellen“.
 - Ortsverband („OV THW Bad Bergzabern“) und Bundesland (Rheinland-Pfalz) sind vorbelegt.
