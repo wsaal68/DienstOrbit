@@ -15,7 +15,7 @@
 
 ### Neu
 - Einzeltermine: einzelne Tage ergänzen (Datum, Bezeichnung, Uhrzeit oder ganztägig, Feiertags-/Ferien-Regel); sie erscheinen in Tabelle und allen Exporten.
-- Zuordnung je Termin: „ohne“, „Dienst Technischer Zug“, „THW-Jugend“ oder „Grundausbildung“ (blaues Zahnrad mit „GA“). Das Icon steht in der Terminliste, in der Ergebnistabelle und im PDF (Spalte „Dienst“, in Schrifthöhe).
+- Zuordnung je Termin: „ohne“, „Dienst Technischer Zug“, „Zugtrupp“, „Bergung“, „Fachgruppe N“, „THW-Jugend“ oder „Grundausbildung“ (blaues Zahnrad mit „GA“). Das Icon steht in der Terminliste, in der Ergebnistabelle und im PDF (Spalte „Dienst“, in Schrifthöhe).
 - Filter im Plan nach Zuordnung, Terminart und „Nur mit Hinweis“.
 
 ## [1.4.0] – 2026-12-20
