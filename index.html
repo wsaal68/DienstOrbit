@@ -1021,6 +1021,9 @@
         box-sizing: content-box;
       }
 
+      #pdfEntfaelltRow[hidden] {
+        display: none;
+      }
       .pick {
         display: grid;
         grid-template-columns: auto auto 1fr auto;
@@ -1362,27 +1365,27 @@
     <!-- PDF-Auswahl -->
     <dialog id="pdfDialog" class="sheet" aria-labelledby="pdfTitle">
       <div class="sheet-head">
-        <h3 id="pdfTitle">PDF erstellen</h3>
+        <h3 id="pdfTitle">Exportieren</h3>
         <button type="button" class="btn btn-icon btn-ghost" data-pdf-close aria-label="Schließen">
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="sheet-body">
-        <p class="help" style="margin: 0">Wähle aus, welche Termine im PDF erscheinen.</p>
+        <p class="help" style="margin: 0">Wähle aus, welche Termine im Export enthalten sein sollen.</p>
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap">
           <button type="button" class="btn btn-sm" id="pdfAll">Alle auswählen</button>
           <button type="button" class="btn btn-sm" id="pdfNone">Keine</button>
         </div>
         <div id="pdfList" class="list"></div>
-        <label class="switch">
+        <label class="switch" id="pdfEntfaelltRow">
           <input type="checkbox" id="pdfEntfaellt" />
           <span class="track"></span>
-          <span class="txt">Entfallene Termine anzeigen<small>Termine mit „Entfällt“ (Ferien/Feiertag) im PDF mit ausgeben.</small></span>
+          <span class="txt">Entfallene Termine anzeigen<small>Termine mit „Entfällt“ (Ferien/Feiertag) im PDF mit ausgeben. Gilt nur für das PDF.</small></span>
         </label>
       </div>
       <div class="sheet-foot">
         <button type="button" class="btn" data-pdf-close>Abbrechen</button>
-        <button type="button" class="btn btn-primary" id="pdfGo">PDF erstellen</button>
+        <button type="button" class="btn btn-primary" id="pdfGo">Exportieren</button>
       </div>
     </dialog>
 
@@ -1975,10 +1978,17 @@
         return `Dienstplan_${ov}_${years}`;
       }
 
-      function exportCsv() {
+      // Zeilen der Ergebnistabelle, optional auf gewählte Termine eingeschränkt
+      function exportRows(selectedIds) {
+        return [...$("#tabelleBody").rows].filter(
+          (tr) => !selectedIds || selectedIds.has(tr.dataset.itemId)
+        );
+      }
+      function exportCsv(selectedIds) {
         const table = $("#ergebnisTabelle"),
           tbody = $("#tabelleBody");
         if (!tbody || !tbody.rows.length) return;
+        if (selectedIds && !selectedIds.size) return;
         const ovName = $("#ov_name").value || "Unbekannter Ortsverband";
         const SEP = ";",
           EOL = "\r\n";
@@ -1986,7 +1996,7 @@
         const header = getCleanHeaderTexts(table);
         if (header.length) lines.push(csvLine(header, SEP));
 
-        [...tbody.rows].forEach((tr) => {
+        exportRows(selectedIds).forEach((tr) => {
           const r = readRowExportValues(tr);
           const row = [
             r.dateDisplay,
@@ -2038,8 +2048,8 @@
         }
         return out;
       }
-      function exportIcs() {
-        const rows = document.querySelectorAll("#tabelleBody tr");
+      function exportIcs(selectedIds) {
+        const rows = exportRows(selectedIds);
         if (!rows.length) return;
         const ovName = $("#ov_name").value || "Unbekannter Ortsverband";
         const vtimezone = [
@@ -2616,9 +2626,10 @@
       }
 
       /* ========= Export: Excel ========= */
-      async function exportXlsx() {
+      async function exportXlsx(selectedIds) {
         const tbody = $("#tabelleBody");
         if (!tbody || !tbody.rows.length) return;
+        if (selectedIds && !selectedIds.size) return;
 
         async function loadSheetJS() {
           if (typeof window.XLSX !== "undefined") return true;
@@ -2659,7 +2670,7 @@
           const XLSX = window.XLSX,
             wb = XLSX.utils.book_new();
           const header = getCleanHeaderTexts($("#ergebnisTabelle"));
-          const data = [...tbody.rows].map((tr) => {
+          const data = exportRows(selectedIds).map((tr) => {
             const r = readRowExportValues(tr);
             return [
               r.dateDisplay,
@@ -2710,10 +2721,10 @@
       }
 
       // Event-Listener nur hinzufügen, wenn die Buttons existieren
-      document.getElementById("btnCsv")?.addEventListener("click", exportCsv);
-      document.getElementById("btnPdf")?.addEventListener("click", () => openPdfDialog());
-      document.getElementById("btnIcs")?.addEventListener("click", exportIcs);
-      document.getElementById("btnXlsx")?.addEventListener("click", exportXlsx);
+      document.getElementById("btnCsv")?.addEventListener("click", () => openExportDialog("csv"));
+      document.getElementById("btnPdf")?.addEventListener("click", () => openExportDialog("pdf"));
+      document.getElementById("btnIcs")?.addEventListener("click", () => openExportDialog("ics"));
+      document.getElementById("btnXlsx")?.addEventListener("click", () => openExportDialog("xlsx"));
 
 
 
@@ -3733,7 +3744,21 @@
         pdfSelectedIds().forEach((id) => (n += counts[id] || 0));
         const b = $("#pdfGo");
         b.disabled = n === 0;
-        b.textContent = n ? `PDF erstellen (${n} ${n === 1 ? "Termin" : "Termine"})` : "PDF erstellen";
+        const lbl = EXPORT_ARTEN[exportArt].label;
+        b.textContent = n ? `${lbl} (${n} ${n === 1 ? "Termin" : "Termine"})` : lbl;
+      }
+      const EXPORT_ARTEN = {
+        pdf: { titel: "PDF erstellen", label: "PDF erstellen", fn: (ids) => exportPdf(ids) },
+        xlsx: { titel: "Excel exportieren", label: "Excel exportieren", fn: (ids) => exportXlsx(ids) },
+        ics: { titel: "Kalender exportieren", label: "Kalender exportieren", fn: (ids) => exportIcs(ids) },
+        csv: { titel: "CSV exportieren", label: "CSV exportieren", fn: (ids) => exportCsv(ids) },
+      };
+      let exportArt = "pdf";
+      function openExportDialog(art) {
+        exportArt = art;
+        $("#pdfTitle").textContent = EXPORT_ARTEN[art].titel;
+        $("#pdfEntfaelltRow").hidden = art !== "pdf";
+        openPdfDialog();
       }
       function openPdfDialog() {
         const counts = pdfCounts();
@@ -3790,7 +3815,7 @@
       $("#pdfGo").addEventListener("click", () => {
         const ids = pdfSelectedIds();
         pdfDlg.close();
-        exportPdf(ids);
+        EXPORT_ARTEN[exportArt].fn(ids);
       });
 
       /* ========= Start ========= */
