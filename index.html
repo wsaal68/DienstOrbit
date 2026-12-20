@@ -2164,13 +2164,14 @@
             halign: "left",
             fontSize: 9,
           };
+          const PAD_V = 2.5; // vertikaler Zellabstand (kompakt: mehr Termine pro Seite)
           const bodyStyles = {
             lineColor: [229, 231, 235],
             lineWidth: 0.4,
             textColor: [22, 22, 22],
             fontSize: 9,
             // vertikal etwas enger, damit mehr Termine auf eine Seite passen
-            cellPadding: { top: 3.5, bottom: 3.5, left: 4, right: 4 },
+            cellPadding: { top: PAD_V, bottom: PAD_V, left: 4, right: 4 },
             lineHeight: 1.1,
             overflow: "ellipsize",
           };
@@ -2251,16 +2252,16 @@
           const logoSrc = window.brandLogoDataUrl || (logoHasEl ? imgEl : null);
           const haveLogo = !!logoSrc;
 
-          const headerBandH = 66;
-          const MONTH_H = 17; // Höhe der Monatsüberschrift in der ersten Zeile des Monats
-          const startYTable = headerBandH + 10;
+          const headerBandH = 38;
+          const MONTH_H = 14; // Höhe der Monatsüberschrift in der ersten Zeile des Monats
+          const startYTable = headerBandH + 8;
 
           // Tabelle rendern (Zeilen nicht über Seiten trennen)
           doc.autoTable({
             head: [head],
             body,
             startY: startYTable,
-            margin: { left: 40, right: 40, top: startYTable, bottom: 52 },
+            margin: { left: 40, right: 40, top: startYTable, bottom: 30 },
             styles: bodyStyles,
             headStyles,
             columnStyles,
@@ -2280,8 +2281,8 @@
                 }
                 // Platz für Monatsüberschrift (oben) und Kategorie-Icon (links im Dienst-Feld)
                 data.cell.styles.cellPadding = {
-                  top: 3.5 + (monthLabel[data.row.index] ? MONTH_H : 0),
-                  bottom: 3.5,
+                  top: PAD_V + (monthLabel[data.row.index] ? MONTH_H : 0),
+                  bottom: PAD_V,
                   left:
                     data.column.index === 2 && KAT_ICONS[katRow[data.row.index]]
                       ? 4 +
@@ -2334,7 +2335,7 @@
                       ic.src,
                       "PNG",
                       data.cell.x + 4,
-                      data.cell.y + 3.5 + 0.3 + (monthLabel[data.row.index] ? MONTH_H : 0),
+                      data.cell.y + PAD_V + 0.3 + (monthLabel[data.row.index] ? MONTH_H : 0),
                       w,
                       KAT_ICON_H
                     );
@@ -2366,16 +2367,16 @@
                 doc.setFillColor(255, 204, 0);
                 doc.rect(x0, data.cell.y, 3, MONTH_H, "F");
                 doc.setFont("helvetica", "bold");
-                doc.setFontSize(9.5);
+                doc.setFontSize(8.5);
                 doc.setTextColor(255, 255, 255);
-                doc.text(mLabel.toUpperCase(), x0 + 10, data.cell.y + MONTH_H * 0.68);
+                doc.text(mLabel.toUpperCase(), x0 + 9, data.cell.y + MONTH_H * 0.7);
               }
               const lay = bemLayout[data.row.index];
               if (!lay) return;
               const c = data.cell;
               const lineH = BEM_FS * 1.15; // wie die Standard-Zeilenhöhe von AutoTable
               lay.forEach((line, li) => {
-                const yTop = c.y + 3.5 + (mLabel ? MONTH_H : 0) + li * lineH;
+                const yTop = c.y + PAD_V + (mLabel ? MONTH_H : 0) + li * lineH;
                 const yBase = yTop + lineH * 0.72;
                 line.forEach((tok) => {
                   const x = c.x + BEM_PAD + tok.x;
@@ -2399,99 +2400,37 @@
             },
           });
 
-          // Legende unter der Tabelle
-          {
-            const items = [];
-            [...new Set(katRow.filter(Boolean))].forEach((k) =>
-              items.push({ icon: KAT_ICONS[k], label: KATEGORIEN[k] })
-            );
-            if (rowsArr.some((tr) => tr.classList.contains("wknd-sa")))
-              items.push({ sw: [220, 230, 245], line: [0, 51, 153], label: "Samstag" });
-            if (rowsArr.some((tr) => tr.classList.contains("wknd-so")))
-              items.push({ sw: [0, 51, 153], line: [255, 204, 0], label: "Sonntag" });
-            if (rowsArr.some((tr) => tr.classList.contains("feiertag-row")))
-              items.push({ sw: [255, 247, 237], line: [253, 186, 116], label: "Feiertag / Ferien" });
-            if (rowsArr.some((tr) => /^Entfällt:/i.test(tr.dataset.dienstRaw || "")))
-              items.push({ sw: [254, 242, 242], line: [220, 38, 38], label: "Entfällt" });
-            if (blockRow.some(Boolean))
-              items.push({ sw: [229, 231, 235], line: [156, 163, 175], label: "Terminblock" });
-            if (items.length) {
-              doc.setFont("helvetica", "normal");
-              doc.setFontSize(8);
-              const gap = 16, boxW = 14, boxH = 9;
-              const lay = [];
-              let x = 40, line = 0;
-              items.forEach((it) => {
-                const iw = it.icon ? (9 * it.icon.w) / it.icon.h : boxW;
-                it.bw = Math.max(iw, boxW);
-                const w = it.bw + 5 + doc.getTextWidth(it.label);
-                if (x + w > pageWidth - 40) {
-                  x = 40;
-                  line++;
-                }
-                lay.push({ it, x, line });
-                x += w + gap;
-              });
-              const lineH = 15;
-              const needH = 14 + (line + 1) * lineH;
-              let y0 = (doc.lastAutoTable?.finalY || startYTable) + 18;
-              if (y0 + needH > pageHeight - 56) {
-                doc.addPage();
-                y0 = startYTable + 4;
-              }
-              doc.setTextColor(100);
-              doc.setFont("helvetica", "bold");
-              doc.text("LEGENDE", 40, y0);
-              doc.setFont("helvetica", "normal");
-              lay.forEach(({ it, x, line }) => {
-                const yy = y0 + 12 + line * lineH;
-                if (it.icon) {
-                  const h = 9, w = (h * it.icon.w) / it.icon.h;
-                  try {
-                    doc.addImage(it.icon.src, "PNG", x, yy - 7.5, w, h);
-                  } catch (_) {}
-                } else {
-                  doc.setFillColor(...it.sw);
-                  doc.setDrawColor(...it.line);
-                  doc.setLineWidth(0.6);
-                  doc.roundedRect(x, yy - 7.5, boxW, boxH, 1.5, 1.5, "FD");
-                }
-                doc.setTextColor(70);
-                doc.text(it.label, x + it.bw + 5, yy);
-              });
-            }
-          }
-
           // Kopf- & Fußbereich pro Seite
           const pageCount = doc.internal.getNumberOfPages();
           for (let i = 1; i <= pageCount; i++) {
             doc.setPage(i);
 
-            // Kopfband: THW-blauer Balken mit gelbem Akzent, Titel links, Logo rechts
+            // Kompakter Kopf: schmaler THW-Balken, Titel links, Logo rechts
             doc.setFillColor(0, 51, 153);
-            doc.rect(0, 0, pageWidth, 7, "F");
+            doc.rect(0, 0, pageWidth, 4, "F");
             doc.setFillColor(255, 204, 0);
-            doc.rect(0, 7, pageWidth, 2, "F");
+            doc.rect(0, 4, pageWidth, 1.5, "F");
             doc.setFillColor(245, 249, 255);
-            doc.rect(0, 9, pageWidth, headerBandH - 9, "F");
+            doc.rect(0, 5.5, pageWidth, headerBandH - 5.5, "F");
             doc.setDrawColor(229, 231, 235);
-            doc.setLineWidth(0.8);
-            doc.line(40, headerBandH - 2, pageWidth - 40, headerBandH - 2);
+            doc.setLineWidth(0.6);
+            doc.line(40, headerBandH - 0.5, pageWidth - 40, headerBandH - 0.5);
 
+            const titel = `Dienstplan ${years}`;
             doc.setTextColor(0, 51, 153);
             doc.setFont("helvetica", "bold");
-            doc.setFontSize(19);
-            doc.text(`Dienstplan ${years}`, 40, 38);
+            doc.setFontSize(13);
+            doc.text(titel, 40, 26);
+            const tW = doc.getTextWidth(titel);
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(10.5);
+            doc.setFontSize(9);
             doc.setTextColor(60, 70, 90);
             doc.text(
               [ovName, getBundeslandText()].filter(Boolean).join("  ·  "),
-              40,
-              54
+              40 + tW + 10,
+              26
             );
 
-            // Logo (rechts) oder Fallback-Text
             if (haveLogo) {
               const ratio =
                 brandNatural.w > 0 && brandNatural.h > 0
@@ -2499,20 +2438,14 @@
                   : logoHasEl
                   ? imgEl.naturalWidth / imgEl.naturalHeight
                   : 4;
-              const maxH = 40,
-                maxW = pageWidth * 0.34;
-              let drawH = maxH,
+              const drawH = 24,
                 drawW = drawH * ratio;
-              if (drawW > maxW) {
-                drawW = maxW;
-                drawH = drawW / ratio;
-              }
               try {
                 doc.addImage(
                   logoSrc,
                   "PNG",
                   pageWidth - 40 - drawW,
-                  19,
+                  9,
                   drawW,
                   drawH,
                   undefined,
@@ -2522,24 +2455,21 @@
                 console.warn("Logo konnte nicht eingebettet werden:", e);
                 doc.setFont("helvetica", "bold");
                 doc.setTextColor(30, 58, 138);
-                doc.setFontSize(14);
-                doc.text("DienstOrbit", pageWidth - 40, 42, { align: "right" });
+                doc.setFontSize(11);
+                doc.text("DienstOrbit", pageWidth - 40, 26, { align: "right" });
               }
             } else {
               doc.setFont("helvetica", "bold");
               doc.setTextColor(30, 58, 138);
-              doc.setFontSize(14);
-              doc.text("DienstOrbit", pageWidth - 40, 42, { align: "right" });
+              doc.setFontSize(11);
+              doc.text("DienstOrbit", pageWidth - 40, 26, { align: "right" });
             }
 
-            // Fußzeile
-            const yBase = pageHeight - 26;
-            doc.setDrawColor(229, 231, 235);
-            doc.setLineWidth(0.8);
-            doc.line(40, yBase - 16, pageWidth - 40, yBase - 16);
+            // Kleine Fußzeile
+            const yBase = pageHeight - 14;
             doc.setFont("helvetica", "normal");
-            doc.setFontSize(9);
-            doc.setTextColor(100);
+            doc.setFontSize(7);
+            doc.setTextColor(120);
             doc.text(
               `Stand: ${new Date().toLocaleString("de-DE", {
                 day: "2-digit",
@@ -2551,12 +2481,7 @@
               40,
               yBase
             );
-            doc.text(
-              "© 2025–2026 DienstOrbit – Wolfgang Saal",
-              pageWidth / 2,
-              yBase,
-              { align: "center" }
-            );
+            doc.text("DienstOrbit", pageWidth / 2, yBase, { align: "center" });
             doc.text(`Seite ${i} / ${pageCount}`, pageWidth - 40, yBase, {
               align: "right",
             });
