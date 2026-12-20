@@ -1221,6 +1221,8 @@
               <button type="button" id="btnXlsx" role="menuitem" disabled>Excel <small>.xlsx</small></button>
               <button type="button" id="btnIcs" role="menuitem" disabled>Kalender <small>.ics</small></button>
               <button type="button" id="btnCsv" role="menuitem" disabled>CSV <small>.csv</small></button>
+              <hr />
+              <button type="button" id="optPdfEntfaellt" role="menuitemcheckbox" aria-checked="true" title="Termine mit „Entfällt“ im PDF anzeigen oder weglassen"></button>
             </div>
           </div>
         </div>
@@ -2052,7 +2054,12 @@
         // Segmente der Bemerkungen (Chips + Text) pro Zeile für das PDF
         const bemSegs = [];
         // PDF immer chronologisch (unabhängig von der Sortierung der Tabelle)
+        const zeigeEntfaellt = pdfZeigeEntfaellt();
         const rowsArr = [...rows]
+          .filter(
+            (tr) =>
+              zeigeEntfaellt || !/^Entfällt:\s*/i.test(tr.dataset.dienstRaw || "")
+          )
           .map((tr, i) => ({ tr, i }))
           .sort(
             (a, b) =>
@@ -2064,20 +2071,30 @@
               a.i - b.i
           )
           .map((x) => x.tr);
-        // Monatsüberschrift in der jeweils ersten Zeile eines Monats
-        const MONATE = [
-          "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
-          "August", "September", "Oktober", "November", "Dezember",
+        // Monatskürzel am Seitenrand (kostet keine Zeilenhöhe)
+        const MONAT_KURZ = [
+          "JAN", "FEB", "MÄR", "APR", "MAI", "JUN",
+          "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ",
         ];
-        const monthLabel = [];
+        const mehrjaehrig = String(years).includes("-");
+        const monthLabel = []; // gesetzt in der ersten Zeile eines Monats
+        const monthShort = []; // Kürzel je Zeile (für Seitenanfänge)
         let lastMonth = "";
         rowsArr.forEach((tr) => {
           const iso = tr.dataset.dateIso || "";
+          const kurz =
+            (MONAT_KURZ[Number(iso.slice(5, 7)) - 1] || "") +
+            (mehrjaehrig ? " " + iso.slice(2, 4) : "");
+          monthShort.push(kurz);
           if (iso.slice(0, 7) !== lastMonth) {
             lastMonth = iso.slice(0, 7);
-            monthLabel.push(`${MONATE[Number(iso.slice(5, 7)) - 1] || ""} ${iso.slice(0, 4)}`);
+            monthLabel.push(kurz);
           } else monthLabel.push(null);
         });
+        const WD_KURZ = {
+          Montag: "MO", Dienstag: "DI", Mittwoch: "MI", Donnerstag: "DO",
+          Freitag: "FR", Samstag: "SA", Sonntag: "SO",
+        };
         const body = rowsArr.map((tr) => {
           const r = readRowExportValues(tr);
           const segs = r.hints.map((h) => ({
@@ -2089,7 +2106,7 @@
           bemSegs.push(segs);
           return [
             r.dateDisplay.slice(0, 6), // Jahr steht in der Monatsüberschrift
-            r.weekday,
+            WD_KURZ[r.weekday] || r.weekday,
             r.block ? `${r.dienstRaw} (${r.block})` : r.dienstRaw,
             displayTimeRange(r.timeStart, r.timeEnd, r.allDay),
             r.bemerkung,
@@ -2177,14 +2194,15 @@
           };
           // Wochenende im THW-Design (Samstag helles THW-Blau, Sonntag THW-Blau + gelber Balken)
           const KAT_ICON_H = 9; // = Schriftgröße der Tabelle
+          let lastLabelPage = null;
           const WEEKEND_STYLE = {
-            Samstag: { fill: [220, 230, 245], text: [0, 51, 153], bar: [0, 51, 153] },
-            Sonntag: { fill: [0, 51, 153], text: [255, 255, 255], bar: [255, 204, 0] },
+            SA: { fill: [220, 230, 245], text: [0, 51, 153], bar: [0, 51, 153] },
+            SO: { fill: [0, 51, 153], text: [255, 255, 255], bar: [255, 204, 0] },
           };
           const BEM_W = 190;
           const columnStyles = {
             0: { cellWidth: 44 }, // Datum (ohne Jahr)
-            1: { cellWidth: 62 }, // Tag
+            1: { cellWidth: 26 }, // Tag (gekürzt)
             2: { cellWidth: "auto", overflow: "linebreak" }, // Dienst (darf ggf. umbrechen)
             3: { cellWidth: 74 }, // Uhrzeit
             4: { cellWidth: BEM_W, overflow: "linebreak" }, // Bemerkungen (Chips + Notiz, umbrechend)
@@ -2253,7 +2271,6 @@
           const haveLogo = !!logoSrc;
 
           const headerBandH = 38;
-          const MONTH_H = 14; // Höhe der Monatsüberschrift in der ersten Zeile des Monats
           const startYTable = headerBandH + 8;
 
           // Tabelle rendern (Zeilen nicht über Seiten trennen)
@@ -2281,7 +2298,7 @@
                 }
                 // Platz für Monatsüberschrift (oben) und Kategorie-Icon (links im Dienst-Feld)
                 data.cell.styles.cellPadding = {
-                  top: PAD_V + (monthLabel[data.row.index] ? MONTH_H : 0),
+                  top: PAD_V,
                   bottom: PAD_V,
                   left:
                     data.column.index === 2 && KAT_ICONS[katRow[data.row.index]]
@@ -2335,7 +2352,7 @@
                       ic.src,
                       "PNG",
                       data.cell.x + 4,
-                      data.cell.y + PAD_V + 0.3 + (monthLabel[data.row.index] ? MONTH_H : 0),
+                      data.cell.y + PAD_V + 0.3,
                       w,
                       KAT_ICON_H
                     );
@@ -2357,26 +2374,42 @@
                 }
               }
               if (data.section !== "body" || data.column.index !== 4) return;
-              // Monatsüberschrift (nach allen Zellfüllungen der Zeile zeichnen)
-              const mLabel = monthLabel[data.row.index];
-              if (mLabel) {
-                const x0 = data.settings.margin.left;
-                const w0 = pageWidth - x0 - data.settings.margin.right;
-                doc.setFillColor(0, 51, 153);
-                doc.rect(x0, data.cell.y, w0, MONTH_H, "F");
-                doc.setFillColor(255, 204, 0);
-                doc.rect(x0, data.cell.y, 3, MONTH_H, "F");
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(8.5);
-                doc.setTextColor(255, 255, 255);
-                doc.text(mLabel.toUpperCase(), x0 + 9, data.cell.y + MONTH_H * 0.7);
+              // Monatsbeginn: feine blaue Trennlinie; Monatskürzel im linken Seitenrand
+              // (auch am Anfang jeder Seite, falls der Monat dort weiterläuft)
+              {
+                const pg = data.pageNumber ?? data.table?.pageNumber;
+                const firstOnPage = pg !== lastLabelPage;
+                lastLabelPage = pg;
+                const startsMonth = !!monthLabel[data.row.index];
+                if (startsMonth || firstOnPage) {
+                  if (startsMonth) {
+                    const x0 = data.settings.margin.left;
+                    doc.setDrawColor(0, 51, 153);
+                    doc.setLineWidth(1.1);
+                    doc.line(
+                      x0,
+                      data.cell.y,
+                      pageWidth - data.settings.margin.right,
+                      data.cell.y
+                    );
+                  }
+                  doc.setFont("helvetica", "bold");
+                  doc.setFontSize(7);
+                  doc.setTextColor(0, 51, 153);
+                  doc.text(
+                    monthShort[data.row.index],
+                    data.settings.margin.left - 5,
+                    data.cell.y + PAD_V + 7,
+                    { align: "right" }
+                  );
+                }
               }
               const lay = bemLayout[data.row.index];
               if (!lay) return;
               const c = data.cell;
               const lineH = BEM_FS * 1.15; // wie die Standard-Zeilenhöhe von AutoTable
               lay.forEach((line, li) => {
-                const yTop = c.y + PAD_V + (mLabel ? MONTH_H : 0) + li * lineH;
+                const yTop = c.y + PAD_V + li * lineH;
                 const yBase = yTop + lineH * 0.72;
                 line.forEach((tok) => {
                   const x = c.x + BEM_PAD + tok.x;
@@ -3260,6 +3293,29 @@
           document.execCommand("insertText", false, t);
         });
       })();
+
+      /* ========= PDF-Option: entfallene Termine ========= */
+      function pdfZeigeEntfaellt() {
+        try {
+          return localStorage.getItem("dienstorbit.pdfEntfaellt") !== "0";
+        } catch (_) {
+          return true;
+        }
+      }
+      function syncPdfOption() {
+        const on = pdfZeigeEntfaellt();
+        const b = $("#optPdfEntfaellt");
+        b.setAttribute("aria-checked", String(on));
+        b.textContent = (on ? "✓ " : "☐ ") + "Entfallene Termine im PDF";
+      }
+      $("#optPdfEntfaellt").addEventListener("click", (e) => {
+        e.stopPropagation(); // Menü bleibt offen
+        try {
+          localStorage.setItem("dienstorbit.pdfEntfaellt", pdfZeigeEntfaellt() ? "0" : "1");
+        } catch (_) {}
+        syncPdfOption();
+      });
+      syncPdfOption();
 
       /* ========= Menüs, Theme, Schritte ========= */
       function closeMenus(except) {

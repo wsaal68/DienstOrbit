@@ -10,7 +10,7 @@
 - Eingaben bleiben im Browser gespeichert.
 - Die ⚡-auto-Kennzeichnung entfällt; Vorschlagszeiten werden beim Wählen des Wochentags weiterhin gesetzt, bis sie geändert werden.
 - Terminreihen können ganztägig sein. Der Turnus „Einzeltermin“ ist durch den Termintyp „Einzeltermin“ ersetzt (alte Dateien werden umgewandelt).
-- PDF überarbeitet und kompakter: schmaler Kopf mit THW-Balken, „Dienstplan 2027“, Ortsverband und Logo in einer Zeile, Monatsüberschriften, Datum ohne Jahr, engere Zeilen und kleine Fußzeile mit Stand und Seitenzahl – so passt ein Jahresplan meist auf zwei Seiten (ein Blatt, vorne und hinten). Die Reihenfolge im PDF ist immer chronologisch, unabhängig von der Sortierung der Tabelle.
+- PDF überarbeitet und kompakter: schmaler Kopf mit THW-Balken, „Dienstplan 2027“, Ortsverband und Logo in einer Zeile, Monatsüberschriften, Datum ohne Jahr, engere Zeilen und kleine Fußzeile mit Stand und Seitenzahl – so passt ein Jahresplan meist auf zwei Seiten (ein Blatt, vorne und hinten). Monatskürzel stehen im Seitenrand statt als Zeile (spart Platz), Wochentage sind gekürzt (MO, DI …). Im Export-Menü lässt sich einstellen, ob „Entfällt“-Termine im PDF erscheinen. Die Reihenfolge im PDF ist immer chronologisch, unabhängig von der Sortierung der Tabelle.
 - Berechnung als eigene Funktion ausgelagert; mehrjährige Reihen holen Feiertage/Ferien für alle betroffenen Jahre.
 
 ### Behoben
