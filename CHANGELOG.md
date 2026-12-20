@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+## [2.0.0] – 2026-12-20
+
 ### Geändert
 - Komplett neue Oberfläche in drei Schritten (Angaben, Termine, Plan & Export) mit THW-Design, Hell-/Dunkelmodus und Handy-Layout. Das Tailwind-CDN entfällt; die Seite lädt ohne externe Stile.
 - Reihen, Blöcke und Einzeltermine werden in einer gemeinsamen Terminliste erfasst: „Termin hinzufügen“, Typ wählen, im Seitenpanel bearbeiten. Bearbeiten, Duplizieren und Löschen (mit „Rückgängig“) je Termin. Die Anzahl-Auswahlfelder und Mengenlimits (9 Reihen, 5 Blöcke) entfallen; neue Obergrenzen: 30 Reihen, 30 Blöcke, 100 Einzeltermine.
