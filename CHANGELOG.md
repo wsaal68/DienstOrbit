@@ -2,11 +2,20 @@
 
 ## [Unveröffentlicht]
 
-### Neu
-- Zuordnung je Terminreihe, Terminblock und Einzeltermin: „ohne“, „Dienst Technischer Zug“, „THW-Jugend“ oder „Grundausbildung“. Im PDF steht in der Spalte „Dienst“ davor ein kleines Icon in Schrifthöhe. Die Zuordnung wird mit „Daten sichern/laden“ gespeichert.
+### Geändert
+- Komplett neue Oberfläche in drei Schritten (Angaben, Termine, Plan & Export) mit THW-Design, Hell-/Dunkelmodus und Handy-Layout. Das Tailwind-CDN entfällt; die Seite lädt ohne externe Stile.
+- Reihen, Blöcke und Einzeltermine werden in einer gemeinsamen Terminliste erfasst: „Termin hinzufügen“, Typ wählen, im Seitenpanel bearbeiten. Bearbeiten, Duplizieren und Löschen (mit „Rückgängig“) je Termin. Die Anzahl-Auswahlfelder und Mengenlimits (9 Reihen, 5 Blöcke) entfallen; neue Obergrenzen: 30 Reihen, 30 Blöcke, 100 Einzeltermine.
+- Der Plan aktualisiert sich live; „Termine ermitteln“ entfällt. Feiertage und Ferien werden je Jahr zwischengespeichert. Bei Ladefehlern erscheint ein Hinweis mit „Erneut versuchen“.
+- Export über ein Menü (PDF, Excel, Kalender, CSV); „Daten sichern/laden“ und „Alles zurücksetzen“ im Menü „Daten“. Die Export-Buttons sind erst mit gewähltem Bundesland aktiv.
+- Eingaben bleiben im Browser gespeichert.
+- Die ⚡-auto-Kennzeichnung entfällt; Vorschlagszeiten werden beim Wählen des Wochentags weiterhin gesetzt, bis sie geändert werden.
+- Terminreihen können ganztägig sein. Der Turnus „Einzeltermin“ ist durch den Termintyp „Einzeltermin“ ersetzt (alte Dateien werden umgewandelt).
+- Berechnung als eigene Funktion ausgelagert; mehrjährige Reihen holen Feiertage/Ferien für alle betroffenen Jahre.
 
 ### Neu
-- Terminblöcke lassen sich einzeln über „Entfernen“ löschen (bisher nur der letzte über die Anzahl-Auswahl). Die übrigen Blöcke werden neu nummeriert.
+- Einzeltermine: einzelne Tage ergänzen (Datum, Bezeichnung, Uhrzeit oder ganztägig, Feiertags-/Ferien-Regel); sie erscheinen in Tabelle und allen Exporten.
+- Zuordnung je Termin: „ohne“, „Dienst Technischer Zug“, „THW-Jugend“ oder „Grundausbildung“. Das Icon steht in der Terminliste, in der Ergebnistabelle und im PDF (Spalte „Dienst“, in Schrifthöhe).
+- Filter im Plan nach Zuordnung, Terminart und „Nur mit Hinweis“.
 
 ## [1.4.0] – 2026-12-20
 
